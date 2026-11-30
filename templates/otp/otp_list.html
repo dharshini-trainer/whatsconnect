@@ -1,56 +1,156 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="page-header">
-  <div><h1 class="page-header-title"><i class="bi bi-shield-lock-fill text-green me-2"></i>OTP Manager</h1></div>
-  <button class="btn-wc-primary" data-bs-toggle="modal" data-bs-target="#sendOTPModal"><i class="bi bi-plus-lg"></i> Generate OTP</button>
+  <div>
+    <h1 class="page-header-title"><i class="bi bi-shield-lock-fill text-green me-2"></i>OTP Manager</h1>
+    <p class="page-header-sub">Generate, send and verify one-time passwords via WhatsApp</p>
+  </div>
+  <button class="btn-wc-primary" data-bs-toggle="modal" data-bs-target="#sendOTPModal">
+    <i class="bi bi-shield-plus"></i> Generate OTP
+  </button>
 </div>
 
 <!-- Stats -->
 <div class="row g-3 mb-4">
-  <div class="col-6 col-md"><div class="stat-card" style="--accent:#8b949e"><div class="stat-icon" style="background:rgba(139,148,158,.12);color:#8b949e"><i class="bi bi-shield-fill"></i></div><div class="stat-info"><div class="stat-value">{{ stats.total }}</div><div class="stat-label">Total</div></div></div></div>
-  <div class="col-6 col-md"><div class="stat-card" style="--accent:#fbbf24"><div class="stat-icon orange"><i class="bi bi-clock-fill"></i></div><div class="stat-info"><div class="stat-value">{{ stats.pending }}</div><div class="stat-label">Pending</div></div></div></div>
-  <div class="col-6 col-md"><div class="stat-card" style="--accent:#25D366"><div class="stat-icon"><i class="bi bi-shield-check-fill"></i></div><div class="stat-info"><div class="stat-value">{{ stats.verified }}</div><div class="stat-label">Verified</div></div></div></div>
-  <div class="col-6 col-md"><div class="stat-card" style="--accent:#9ca3af"><div class="stat-icon" style="background:rgba(156,163,175,.12);color:#9ca3af"><i class="bi bi-clock-history"></i></div><div class="stat-info"><div class="stat-value">{{ stats.expired }}</div><div class="stat-label">Expired</div></div></div></div>
-  <div class="col-6 col-md"><div class="stat-card" style="--accent:#f87171"><div class="stat-icon red"><i class="bi bi-shield-x-fill"></i></div><div class="stat-info"><div class="stat-value">{{ stats.failed }}</div><div class="stat-label">Failed</div></div></div></div>
+  <div class="col-6 col-md">
+    <div class="stat-card" style="--accent:#8b949e">
+      <div class="stat-icon" style="background:rgba(139,148,158,.12);color:#8b949e"><i class="bi bi-shield-fill"></i></div>
+      <div class="stat-info"><div class="stat-value">{{ stats.total }}</div><div class="stat-label">Total</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-md">
+    <div class="stat-card" style="--accent:#fbbf24">
+      <div class="stat-icon orange"><i class="bi bi-clock-fill"></i></div>
+      <div class="stat-info"><div class="stat-value">{{ stats.pending }}</div><div class="stat-label">Pending</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-md">
+    <div class="stat-card" style="--accent:#25D366">
+      <div class="stat-icon"><i class="bi bi-shield-check-fill"></i></div>
+      <div class="stat-info"><div class="stat-value">{{ stats.verified }}</div><div class="stat-label">Verified</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-md">
+    <div class="stat-card" style="--accent:#9ca3af">
+      <div class="stat-icon" style="background:rgba(156,163,175,.12);color:#9ca3af"><i class="bi bi-clock-history"></i></div>
+      <div class="stat-info"><div class="stat-value">{{ stats.expired }}</div><div class="stat-label">Expired</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-md">
+    <div class="stat-card" style="--accent:#f87171">
+      <div class="stat-icon red"><i class="bi bi-shield-x-fill"></i></div>
+      <div class="stat-info"><div class="stat-value">{{ stats.failed }}</div><div class="stat-label">Failed</div></div>
+    </div>
+  </div>
 </div>
+
+<!-- API Mode Banner -->
+{% if has_creds %}
+<div class="wc-card mb-4" style="border-left:4px solid var(--wc-green)">
+  <div class="card-body d-flex gap-3 align-items-center">
+    <i class="bi bi-whatsapp text-green fs-3"></i>
+    <div>
+      <div class="fw-700 fs-13">Real WhatsApp Mode Active</div>
+      <div class="fs-12 text-muted">OTPs are sent via real WhatsApp to verified recipient numbers. The code is also shown on screen as backup.</div>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="wc-card mb-4" style="border-left:4px solid #fbbf24">
+  <div class="card-body d-flex gap-3 align-items-center">
+    <i class="bi bi-info-circle-fill text-warning fs-3"></i>
+    <div>
+      <div class="fw-700 fs-13">Demo Mode</div>
+      <div class="fs-12 text-muted">OTP codes are shown on screen. Configure WhatsApp API credentials to send real OTPs to phones.</div>
+    </div>
+  </div>
+</div>
+{% endif %}
 
 <div class="row g-4">
   <!-- OTP Table -->
   <div class="col-lg-8">
     <div class="wc-card">
-      <div class="card-header"><span class="card-title">OTP Requests</span></div>
+      <div class="card-header">
+        <span class="card-title"><i class="bi bi-list-check text-green me-2"></i>OTP Requests</span>
+      </div>
       <div class="card-body p-0">
         <table class="wc-table">
-          <thead><tr><th>Phone</th><th>Purpose</th><th>Code (Demo)</th><th>Status</th><th>Expires</th><th>Actions</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Phone</th>
+              <th>Purpose</th>
+              <th>OTP Code</th>
+              <th>Status</th>
+              <th>Expires</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
           <tbody>
             {% for otp in otps %}
             <tr>
               <td class="fw-600">{{ otp.phone }}</td>
               <td><span class="badge-pill">{{ otp.get_purpose_display }}</span></td>
               <td>
-                {% if otp.is_simulated and otp.status == 'pending' %}
-                <span class="otp-code-display" style="font-size:16px;padding:4px 12px;letter-spacing:4px">{{ otp.otp_code }}</span>
-                {% elif otp.is_simulated %}
-                <span class="text-muted fs-12">Hidden</span>
+                {% if otp.status == 'pending' %}
+                  {% if otp.is_simulated %}
+                  <!-- Demo mode — show code with copy button -->
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="otp-code-display" style="font-size:15px;padding:3px 10px;letter-spacing:5px">{{ otp.otp_code }}</span>
+                    <button class="btn-icon" onclick="copyOTP('{{ otp.otp_code }}', this)" title="Copy code"><i class="bi bi-clipboard"></i></button>
+                  </div>
+                  {% else %}
+                  <!-- Real mode — code sent to phone -->
+                  <span class="status-badge status-verified fs-11">
+                    <i class="bi bi-whatsapp me-1"></i>Sent to phone
+                  </span>
+                  {% endif %}
+                {% elif otp.status == 'verified' %}
+                  <span class="text-muted fs-12"><i class="bi bi-check-circle-fill text-green me-1"></i>Verified</span>
                 {% else %}
-                <span class="status-badge status-verified fs-11"><i class="bi bi-whatsapp me-1"></i>Sent to phone</span>
+                  <span class="text-muted fs-12">—</span>
                 {% endif %}
               </td>
-              <td><span class="status-badge status-{{ otp.status }}">{{ otp.get_status_display }}</span></td>
-              <td class="fs-12 text-muted">{{ otp.expires_at|date:"M d H:i" }}</td>
+              <td>
+                <span class="status-badge status-{{ otp.status }}">{{ otp.get_status_display }}</span>
+              </td>
+              <td class="fs-12 text-muted">
+                {{ otp.expires_at|date:"M d, H:i" }}
+                {% if otp.status == 'pending' %}
+                <div class="fs-11 text-green" id="timer-{{ otp.id }}"></div>
+                {% endif %}
+              </td>
               <td>
                 <div class="d-flex gap-1">
                   {% if otp.status == 'pending' %}
-                  <button class="btn-icon" data-bs-toggle="modal" data-bs-target="#verifyModal" onclick="document.getElementById('verifyOtpId').value={{ otp.id }}" title="Verify"><i class="bi bi-shield-check"></i></button>
+                  <!-- Inline verify button -->
+                  <button class="btn-icon"
+                    data-bs-toggle="modal"
+                    data-bs-target="#verifyModal"
+                    onclick="setVerifyId({{ otp.id }}, '{{ otp.phone }}')"
+                    title="Verify OTP">
+                    <i class="bi bi-shield-check"></i>
+                  </button>
                   {% endif %}
-                  {% if otp.status in 'expired,failed' %}
-                  <form method="post" action="{% url 'otp_resend' otp.id %}">{% csrf_token %}<button class="btn-icon" title="Resend"><i class="bi bi-arrow-clockwise"></i></button></form>
+                  {% if otp.status == 'expired' or otp.status == 'failed' %}
+                  <!-- Resend button -->
+                  <form method="post" action="{% url 'otp_resend' otp.id %}" class="d-inline">
+                    {% csrf_token %}
+                    <button class="btn-icon" title="Resend OTP">
+                      <i class="bi bi-arrow-clockwise"></i>
+                    </button>
+                  </form>
                   {% endif %}
                 </div>
               </td>
             </tr>
             {% empty %}
-            <tr><td colspan="6" class="text-center py-4 text-muted">No OTP requests yet.</td></tr>
+            <tr>
+              <td colspan="6" class="text-center py-5 text-muted">
+                <i class="bi bi-shield display-6 d-block mb-2 opacity-25"></i>
+                No OTP requests yet. Click <strong>Generate OTP</strong> to start.
+              </td>
+            </tr>
             {% endfor %}
           </tbody>
         </table>
@@ -58,23 +158,77 @@
     </div>
   </div>
 
-  <!-- OTP Workflow Demo -->
+  <!-- Right: Workflow + Quick Verify -->
   <div class="col-lg-4">
+
+    <!-- Quick Verify Card -->
+    <div class="wc-card mb-4">
+      <div class="card-header">
+        <span class="card-title"><i class="bi bi-shield-check text-green me-2"></i>Quick Verify</span>
+      </div>
+      <div class="card-body">
+        <form method="post" action="{% url 'otp_verify' %}">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label">OTP ID</label>
+            <input type="number" name="otp_id" class="form-control" placeholder="e.g. 1" required>
+            <div class="form-text">The ID shown in the table (# column)</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">OTP Code</label>
+            <input type="text" name="otp_code" class="form-control"
+                   placeholder="Enter 6-digit code"
+                   maxlength="8"
+                   style="letter-spacing:0.3em;font-size:1.2rem;text-align:center"
+                   required>
+          </div>
+          <button type="submit" class="btn-wc-primary w-100 justify-content-center">
+            <i class="bi bi-shield-check"></i> Verify OTP
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Workflow Steps -->
     <div class="wc-card">
-      <div class="card-header"><span class="card-title"><i class="bi bi-info-circle text-green me-2"></i>OTP Workflow</span></div>
+      <div class="card-header">
+        <span class="card-title"><i class="bi bi-info-circle text-green me-2"></i>How It Works</span>
+      </div>
       <div class="card-body">
         <div class="d-flex flex-column gap-3">
           <div class="d-flex gap-3 align-items-start">
             <div style="width:30px;height:30px;background:rgba(37,211,102,.15);color:var(--wc-green);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">1</div>
-            <div><div class="fw-600 fs-13">Generate OTP</div><div class="fs-12 text-muted">Enter phone + purpose and click Generate.</div></div>
+            <div>
+              <div class="fw-600 fs-13">Generate</div>
+              <div class="fs-12 text-muted">Enter phone number, purpose and expiry time.</div>
+            </div>
           </div>
           <div class="d-flex gap-3 align-items-start">
             <div style="width:30px;height:30px;background:rgba(96,165,250,.15);color:#60a5fa;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">2</div>
-            <div><div class="fw-600 fs-13">Deliver OTP</div><div class="fs-12 text-muted">In production, the code is sent via WhatsApp. In demo mode it's shown in the table.</div></div>
+            <div>
+              <div class="fw-600 fs-13">Deliver</div>
+              <div class="fs-12 text-muted">
+                {% if has_creds %}
+                Sent via real WhatsApp. Code also shown on screen as backup.
+                {% else %}
+                Code shown in the table (demo mode).
+                {% endif %}
+              </div>
+            </div>
           </div>
           <div class="d-flex gap-3 align-items-start">
             <div style="width:30px;height:30px;background:rgba(167,139,250,.15);color:#a78bfa;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">3</div>
-            <div><div class="fw-600 fs-13">Verify OTP</div><div class="fs-12 text-muted">Enter the OTP ID and code to verify. Up to 3 attempts allowed.</div></div>
+            <div>
+              <div class="fw-600 fs-13">Verify</div>
+              <div class="fs-12 text-muted">Enter the OTP ID and code. Up to 3 attempts allowed before lockout.</div>
+            </div>
+          </div>
+          <div class="d-flex gap-3 align-items-start">
+            <div style="width:30px;height:30px;background:rgba(251,191,36,.15);color:#fbbf24;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">4</div>
+            <div>
+              <div class="fw-600 fs-13">Expire / Resend</div>
+              <div class="fs-12 text-muted">OTPs auto-expire. Use the resend button to generate a fresh one.</div>
+            </div>
           </div>
         </div>
       </div>
@@ -84,33 +238,123 @@
 
 <!-- Generate OTP Modal -->
 <div class="modal fade" id="sendOTPModal" tabindex="-1">
-  <div class="modal-dialog modal-sm"><div class="modal-content">
-    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-shield-plus text-green me-2"></i>Generate OTP</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title"><i class="bi bi-shield-plus text-green me-2"></i>Generate OTP</h5>
+      <button class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
     <form method="post" action="{% url 'otp_send' %}">
       {% csrf_token %}
       <div class="modal-body">
-        <div class="mb-3"><label class="form-label">Phone Number *</label>{{ send_form.phone }}</div>
-        <div class="mb-3"><label class="form-label">Purpose</label>{{ send_form.purpose }}</div>
-        <div class="mb-3"><label class="form-label">Expiry (minutes)</label>{{ send_form.expiry_minutes }}</div>
+        <div class="mb-3">
+          <label class="form-label">Phone Number *</label>
+          {{ send_form.phone }}
+          <div class="form-text">Include country code — e.g. +917395848779</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Purpose</label>
+          {{ send_form.purpose }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Expiry (minutes)</label>
+          {{ send_form.expiry_minutes }}
+        </div>
+        {% if has_creds %}
+        <div class="alert" style="background:rgba(37,211,102,.08);border:1px solid rgba(37,211,102,.2);color:var(--text-primary)">
+          <i class="bi bi-whatsapp text-green me-2"></i>
+          OTP will be sent via <strong>real WhatsApp</strong> to the verified number.
+        </div>
+        {% else %}
+        <div class="alert" style="background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.2);color:var(--text-primary)">
+          <i class="bi bi-info-circle me-2" style="color:#fbbf24"></i>
+          Demo mode — code will be shown on screen.
+        </div>
+        {% endif %}
       </div>
-      <div class="modal-footer"><button class="btn-wc-primary"><i class="bi bi-shield-plus"></i> Generate & Send</button></div>
+      <div class="modal-footer">
+        <button class="btn-wc-primary">
+          <i class="bi bi-shield-plus"></i> Generate & Send
+        </button>
+      </div>
     </form>
   </div></div>
 </div>
 
-<!-- Verify OTP Modal -->
+<!-- Verify OTP Modal (triggered from table row) -->
 <div class="modal fade" id="verifyModal" tabindex="-1">
   <div class="modal-dialog modal-sm"><div class="modal-content">
-    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-shield-check text-green me-2"></i>Verify OTP</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-header">
+      <h5 class="modal-title"><i class="bi bi-shield-check text-green me-2"></i>Verify OTP</h5>
+      <button class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
     <form method="post" action="{% url 'otp_verify' %}">
       {% csrf_token %}
       <input type="hidden" name="otp_id" id="verifyOtpId">
       <div class="modal-body text-center">
-        <p class="fs-13 text-muted mb-3">Enter the 6-digit OTP code</p>
-        {{ verify_form.otp_code }}
+        <div class="fs-13 text-muted mb-1">Verifying OTP for</div>
+        <div class="fw-700 mb-3" id="verifyPhone">—</div>
+        <label class="form-label">Enter 6-digit code</label>
+        <input type="text" name="otp_code" class="form-control form-control-lg text-center"
+               placeholder="• • • • • •"
+               maxlength="8"
+               style="letter-spacing:0.5em;font-size:1.5rem"
+               autofocus required>
+        <div class="fs-12 text-muted mt-2">Up to 3 attempts allowed</div>
       </div>
-      <div class="modal-footer"><button class="btn-wc-primary w-100 justify-content-center"><i class="bi bi-check-circle"></i> Verify</button></div>
+      <div class="modal-footer">
+        <button type="submit" class="btn-wc-primary w-100 justify-content-center">
+          <i class="bi bi-check-circle-fill"></i> Verify Now
+        </button>
+      </div>
     </form>
   </div></div>
 </div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Set OTP ID and phone in verify modal
+function setVerifyId(id, phone) {
+  document.getElementById('verifyOtpId').value = id;
+  document.getElementById('verifyPhone').textContent = phone;
+}
+
+// Copy OTP code to clipboard
+function copyOTP(code, btn) {
+  navigator.clipboard.writeText(code).then(() => {
+    btn.innerHTML = '<i class="bi bi-clipboard-check"></i>';
+    btn.style.color = 'var(--wc-green)';
+    setTimeout(() => {
+      btn.innerHTML = '<i class="bi bi-clipboard"></i>';
+      btn.style.color = '';
+    }, 2000);
+  });
+}
+
+// Countdown timers for pending OTPs
+document.querySelectorAll('[id^="timer-"]').forEach(el => {
+  const otpId = el.id.replace('timer-', '');
+  const row   = el.closest('tr');
+  const expiresCell = row.querySelector('td:nth-child(5)');
+  if (!expiresCell) return;
+
+  // Get expiry from the cell text — just show a ticking label
+  const updateTimer = () => {
+    const now = new Date();
+    // We don't have exact expiry in JS so just show "Active"
+    el.textContent = '⏱ Active';
+    el.style.color = 'var(--wc-green)';
+  };
+  updateTimer();
+});
+
+// Auto-dismiss success alerts after 8 seconds
+document.querySelectorAll('.alert-success, .alert-warning').forEach(el => {
+  setTimeout(() => {
+    const bsAlert = bootstrap.Alert.getOrCreateInstance(el);
+    if (bsAlert) bsAlert.close();
+  }, 8000);
+});
+</script>
 {% endblock %}

@@ -14,7 +14,7 @@ from core.views.message_views import (
     bulk_message_view, template_list_view, template_add_view, template_edit_view,
     template_delete_view, template_detail_api, send_whatsapp_template_view
 )
-from core.views.otp_views import otp_list_view, otp_send_view, otp_verify_view, otp_resend_view
+from core.views.otp_views import otp_list_view, otp_send_view, otp_verify_view, otp_resend_view, otp_status_api
 from core.views.chatbot_views import (
     chatbot_list_view, chatbot_add_view, chatbot_edit_view, chatbot_detail_view,
     chatbot_delete_view, rule_add_view, rule_delete_view,
@@ -92,6 +92,7 @@ urlpatterns = [
     path('otp/send/', otp_send_view, name='otp_send'),
     path('otp/verify/', otp_verify_view, name='otp_verify'),
     path('otp/<int:pk>/resend/', otp_resend_view, name='otp_resend'),
+    path('otp/<int:pk>/status/', otp_status_api, name='otp_status_api'),
 
     # Chatbot
     path('chatbot/', chatbot_list_view, name='chatbot_list'),
