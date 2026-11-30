@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-header-title"><i class="bi bi-bar-chart-fill text-green me-2"></i>Analytics</h1></div>
+  <div class="d-flex gap-2">
+    <select id="periodSelect" class="form-select" style="width:140px">
+      <option value="7">Last 7 days</option>
+      <option value="14">Last 14 days</option>
+      <option value="30" selected>Last 30 days</option>
+    </select>
+  </div>
+</div>
+
+<!-- Summary Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="stat-card" style="--accent:#25D366"><div class="stat-icon"><i class="bi bi-chat-dots-fill"></i></div><div class="stat-info"><div class="stat-value">{{ summary.total }}</div><div class="stat-label">Total Messages</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card" style="--accent:#60a5fa"><div class="stat-icon blue"><i class="bi bi-send-check-fill"></i></div><div class="stat-info"><div class="stat-value">{{ summary.sent }}</div><div class="stat-label">Sent</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card" style="--accent:#2dd4bf"><div class="stat-icon teal"><i class="bi bi-check2-all"></i></div><div class="stat-info"><div class="stat-value">{{ summary.delivered }}</div><div class="stat-label">Delivered</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card" style="--accent:#25D366"><div class="stat-icon"><i class="bi bi-percent"></i></div><div class="stat-info"><div class="stat-value">{{ summary.delivery_rate }}%</div><div class="stat-label">Delivery Rate</div></div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="stat-card" style="--accent:#f87171"><div class="stat-icon red"><i class="bi bi-x-circle-fill"></i></div><div class="stat-info"><div class="stat-value">{{ summary.failed }}</div><div class="stat-label">Failed</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card" style="--accent:#a78bfa"><div class="stat-icon purple"><i class="bi bi-people-fill"></i></div><div class="stat-info"><div class="stat-value">{{ summary.total_contacts }}</div><div class="stat-label">Contacts</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card" style="--accent:#fbbf24"><div class="stat-icon orange"><i class="bi bi-shield-lock-fill"></i></div><div class="stat-info"><div class="stat-value">{{ summary.total_otps }}</div><div class="stat-label">OTPs Sent</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card" style="--accent:#25D366"><div class="stat-icon"><i class="bi bi-shield-check-fill"></i></div><div class="stat-info"><div class="stat-value">{{ summary.verified_otps }}</div><div class="stat-label">OTPs Verified</div></div></div></div>
+</div>
+
+<!-- Daily Chart -->
+<div class="wc-card mb-4">
+  <div class="card-header">
+    <span class="card-title"><i class="bi bi-bar-chart-line-fill text-green me-2"></i>Daily Message Activity (Last 30 Days)</span>
+  </div>
+  <div class="card-body">
+    <div class="chart-container" style="height:280px">
+      <canvas id="dailyChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Monthly + Type -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="wc-card h-100">
+      <div class="card-header"><span class="card-title"><i class="bi bi-graph-up text-green me-2"></i>Monthly Trend (12 Months)</span></div>
+      <div class="card-body"><div class="chart-container" style="height:230px"><canvas id="monthlyChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-3">
+    <div class="wc-card h-100">
+      <div class="card-header"><span class="card-title">By Type</span></div>
+      <div class="card-body d-flex align-items-center justify-content-center"><div class="chart-container" style="height:200px;width:200px"><canvas id="typeChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-3">
+    <div class="wc-card h-100">
+      <div class="card-header"><span class="card-title">By Status</span></div>
+      <div class="card-body d-flex align-items-center justify-content-center"><div class="chart-container" style="height:200px;width:200px"><canvas id="statusChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Contact Growth -->
+<div class="wc-card">
+  <div class="card-header"><span class="card-title"><i class="bi bi-people text-green me-2"></i>Contact Growth (Last 30 Days)</span></div>
+  <div class="card-body"><div class="chart-container" style="height:220px"><canvas id="contactChart"></canvas></div></div>
+</div>
+
+{% endblock %}
+{% block extra_js %}
+<script>
+const G = '#25D366', R = '#f87171', B = '#60a5fa', O = '#fbbf24', P = '#a78bfa', T = '#2dd4bf';
+const grid = 'rgba(255,255,255,0.05)';
+
+// Daily Chart
+new Chart(document.getElementById('dailyChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ daily_labels|safe }},
+    datasets: [
+      { label: 'Sent', data: {{ daily_sent|safe }}, backgroundColor: G + 'bb', borderRadius: 4 },
+      { label: 'Failed', data: {{ daily_failed|safe }}, backgroundColor: R + 'bb', borderRadius: 4 },
+    ]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { x: { grid: { color: grid } }, y: { grid: { color: grid }, beginAtZero: true } } }
+});
+
+// Monthly Chart
+new Chart(document.getElementById('monthlyChart'), {
+  type: 'line',
+  data: {
+    labels: {{ monthly_labels|safe }},
+    datasets: [{ label: 'Messages', data: {{ monthly_counts|safe }}, borderColor: G, backgroundColor: G+'22', borderWidth: 2.5, fill: true, tension: 0.4, pointRadius: 3 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: grid } }, y: { grid: { color: grid }, beginAtZero: true } } }
+});
+
+// Type Pie
+const typeLabels = {{ type_labels|safe }};
+const typeCounts = {{ type_counts|safe }};
+new Chart(document.getElementById('typeChart'), {
+  type: 'doughnut',
+  data: { labels: typeLabels, datasets: [{ data: typeCounts, backgroundColor: [G, B, O, P, T], borderWidth: 0, hoverOffset: 6 }] },
+  options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } } }
+});
+
+// Status Pie
+const statusLabels = {{ status_labels|safe }};
+const statusCounts = {{ status_counts|safe }};
+new Chart(document.getElementById('statusChart'), {
+  type: 'doughnut',
+  data: { labels: statusLabels, datasets: [{ data: statusCounts, backgroundColor: [G, B, P, R, O, T], borderWidth: 0, hoverOffset: 6 }] },
+  options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } } }
+});
+
+// Contact Growth Chart
+new Chart(document.getElementById('contactChart'), {
+  type: 'line',
+  data: {
+    labels: {{ contact_labels|safe }},
+    datasets: [{ label: 'Total Contacts', data: {{ contact_counts|safe }}, borderColor: P, backgroundColor: P+'22', borderWidth: 2.5, fill: true, tension: 0.4, pointRadius: 2 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: grid }, ticks: { maxTicksLimit: 10 } }, y: { grid: { color: grid }, beginAtZero: true } } }
+});
+
+// Period select – refresh daily chart via API
+document.getElementById('periodSelect')?.addEventListener('change', async function() {
+  const res = await fetch(`/analytics/data/?period=${this.value}`);
+  const data = await res.json();
+  // Could update chart here if we stored chart references
+});
+</script>
+{% endblock %}

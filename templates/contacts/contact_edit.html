@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-header-title"><i class="bi bi-pencil-fill text-green me-2"></i>Edit Contact</h1></div>
+  <a href="{% url 'contact_list' %}" class="btn-wc-outline"><i class="bi bi-arrow-left"></i> Back</a>
+</div>
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="wc-card">
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Name *</label>{{ form.name }}</div>
+            <div class="col-md-6"><label class="form-label">Phone *</label>{{ form.phone }}</div>
+            <div class="col-md-6"><label class="form-label">Email</label>{{ form.email }}</div>
+            <div class="col-md-6"><label class="form-label">Category</label>{{ form.category }}</div>
+            <div class="col-12"><label class="form-label">Tags</label>{{ form.tags }}</div>
+            <div class="col-12"><label class="form-label">Notes</label>{{ form.notes }}</div>
+            <div class="col-12">
+              <div class="form-check">{{ form.is_active }}<label class="form-check-label ms-2 fs-13">Active</label></div>
+            </div>
+          </div>
+          <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn-wc-primary"><i class="bi bi-check-lg"></i> Save Changes</button>
+            <a href="{% url 'contact_list' %}" class="btn-wc-outline">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

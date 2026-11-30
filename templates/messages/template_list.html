@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-header-title"><i class="bi bi-file-earmark-text-fill text-green me-2"></i>Message Templates</h1>
+    <p class="page-header-sub">{{ templates.count }} templates</p>
+  </div>
+  <button class="btn-wc-primary" data-bs-toggle="modal" data-bs-target="#addTemplateModal"><i class="bi bi-plus-lg"></i> New Template</button>
+</div>
+
+<div class="row g-4">
+  {% for t in templates %}
+  <div class="col-md-6 col-xl-4">
+    <div class="wc-card">
+      <div class="card-header">
+        <div>
+          <div class="fw-700">{{ t.name }}</div>
+          <span class="badge-pill">{{ t.get_category_display }}</span>
+        </div>
+        <div class="d-flex gap-1">
+          <a href="{% url 'template_edit' t.id %}" class="btn-icon"><i class="bi bi-pencil-fill"></i></a>
+          <form method="post" action="{% url 'template_delete' t.id %}" class="d-inline">
+            {% csrf_token %}<button class="btn-icon danger" data-confirm="Delete template '{{ t.name }}'?"><i class="bi bi-trash3-fill"></i></button>
+          </form>
+        </div>
+      </div>
+      <div class="card-body">
+        <p class="fs-13 mb-3" style="white-space:pre-wrap;max-height:80px;overflow:hidden">{{ t.content }}</p>
+        {% if t.quick_replies %}
+        <div class="quick-replies">
+          {% for r in t.quick_reply_list %}<span class="quick-reply-btn">{{ r }}</span>{% endfor %}
+        </div>
+        {% endif %}
+        <div class="d-flex justify-content-between mt-3 fs-11 text-muted">
+          <span>{% if t.has_media %}<i class="bi bi-image me-1"></i>Has media{% endif %}</span>
+          <span>{% if t.is_active %}<span class="status-badge status-verified">Active</span>{% else %}<span class="status-badge status-expired">Inactive</span>{% endif %}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12 text-center py-5 text-muted">
+    <i class="bi bi-file-earmark-plus display-4 d-block mb-3 opacity-25"></i>
+    No templates yet. <a href="#" data-bs-toggle="modal" data-bs-target="#addTemplateModal">Create your first template.</a>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Add Template Modal -->
+<div class="modal fade" id="addTemplateModal" tabindex="-1">
+  <div class="modal-dialog modal-lg"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-plus-circle text-green me-2"></i>New Template</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form method="post" action="{% url 'template_add' %}">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label">Name *</label>{{ form.name }}</div>
+          <div class="col-md-6"><label class="form-label">Category</label>{{ form.category }}</div>
+          <div class="col-12"><label class="form-label">Content *</label>{{ form.content }}<div class="form-text">Use &#123;&#123;name&#125;&#125;, &#123;&#123;phone&#125;&#125; as dynamic placeholders.</div></div>
+          <div class="col-md-6"><label class="form-label">Quick Replies</label>{{ form.quick_replies }}</div>
+          <div class="col-md-3 d-flex align-items-end">
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="has_media" id="hasMedia"><label class="form-check-label fs-13" for="hasMedia">Has Media</label></div>
+          </div>
+          <div class="col-md-3 d-flex align-items-end">
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="is_active" id="isActive" checked><label class="form-check-label fs-13" for="isActive">Active</label></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn-wc-primary"><i class="bi bi-check-lg"></i> Create Template</button></div>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-header-title"><i class="bi bi-chat-dots-fill text-green me-2"></i>Messages</h1>
+    <p class="page-header-sub">{{ stats.total }} total messages</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <button class="btn-wc-outline" data-bs-toggle="modal" data-bs-target="#bulkModal"><i class="bi bi-broadcast"></i> Bulk Send</button>
+    <button class="btn-wc-primary" data-bs-toggle="modal" data-bs-target="#sendModal"><i class="bi bi-send-fill"></i> Send Message</button>
+    <button class="btn-wc-primary" style="background:#075E54" data-bs-toggle="modal" data-bs-target="#whatsappTemplateModal"><i class="bi bi-whatsapp"></i> Send WhatsApp</button>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-2">
+    <div class="stat-card" style="--accent:#8b949e"><div class="stat-icon" style="background:rgba(139,148,158,.12);color:#8b949e"><i class="bi bi-chat-square-dots-fill"></i></div><div class="stat-info"><div class="stat-value">{{ stats.total }}</div><div class="stat-label">Total</div></div></div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card" style="--accent:#25D366"><div class="stat-icon"><i class="bi bi-send-check-fill"></i></div><div class="stat-info"><div class="stat-value">{{ stats.sent }}</div><div class="stat-label">Sent</div></div></div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card" style="--accent:#60a5fa"><div class="stat-icon blue"><i class="bi bi-check2-all"></i></div><div class="stat-info"><div class="stat-value">{{ stats.delivered }}</div><div class="stat-label">Delivered</div></div></div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card" style="--accent:#f87171"><div class="stat-icon red"><i class="bi bi-x-circle-fill"></i></div><div class="stat-info"><div class="stat-value">{{ stats.failed }}</div><div class="stat-label">Failed</div></div></div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card" style="--accent:#2dd4bf"><div class="stat-icon teal"><i class="bi bi-clock-fill"></i></div><div class="stat-info"><div class="stat-value">{{ stats.scheduled }}</div><div class="stat-label">Scheduled</div></div></div>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="wc-card mb-4">
+  <div class="card-body py-3">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <div class="search-bar"><i class="bi bi-search"></i>
+          <input type="text" name="q" class="form-control" placeholder="Search messages…" value="{{ search }}">
+        </div>
+      </div>
+      <div class="col-md-3">
+        <select name="status" class="form-select">
+          <option value="">All Statuses</option>
+          {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select name="type" class="form-select">
+          <option value="">All Types</option>
+          {% for val, label in type_choices %}
+          <option value="{{ val }}" {% if type_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn-wc-primary flex-fill"><i class="bi bi-funnel-fill"></i></button>
+        <a href="{% url 'message_list' %}" class="btn-icon"><i class="bi bi-x-lg"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Table -->
+<div class="wc-card">
+  <div class="card-body p-0">
+    <table class="wc-table">
+      <thead>
+        <tr><th>Recipient</th><th>Type</th><th>Message</th><th>Status</th><th>Time</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for msg in messages_list %}
+        <tr>
+          <td>
+            <div class="fw-600">{{ msg.recipient_name|default:msg.recipient_phone }}</div>
+            <div class="fs-11 text-muted">{{ msg.recipient_phone }}</div>
+          </td>
+          <td><span class="badge-pill">{{ msg.get_message_type_display }}</span></td>
+          <td style="max-width:220px">
+            <div class="fs-12 text-truncate" style="max-width:200px" title="{{ msg.content }}">{{ msg.content }}</div>
+            {% if msg.is_simulated %}<span class="fs-11 text-muted"><i class="bi bi-info-circle"></i> Simulated</span>{% endif %}
+          </td>
+          <td><span class="status-badge status-{{ msg.status }}">{{ msg.get_status_display }}</span></td>
+          <td class="fs-11 text-muted">{{ msg.created_at|timesince }} ago</td>
+          <td>
+            <div class="d-flex gap-1">
+              {% if msg.status == 'failed' %}
+              <form method="post" action="{% url 'message_retry' msg.id %}" class="d-inline">
+                {% csrf_token %}<button class="btn-icon" title="Retry"><i class="bi bi-arrow-clockwise"></i></button>
+              </form>
+              {% endif %}
+              <form method="post" action="{% url 'message_delete' msg.id %}" class="d-inline">
+                {% csrf_token %}<button class="btn-icon danger" data-confirm="Delete this message?" title="Delete"><i class="bi bi-trash3-fill"></i></button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center py-5 text-muted">
+          <i class="bi bi-chat-dots display-6 d-block mb-2 opacity-25"></i>
+          No messages yet. <a href="#" data-bs-toggle="modal" data-bs-target="#sendModal">Send your first message!</a>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if messages_list.has_other_pages %}
+  <div class="card-body border-top d-flex justify-content-between align-items-center">
+    <span class="fs-12 text-muted">Page {{ messages_list.number }} of {{ messages_list.paginator.num_pages }}</span>
+    <ul class="pagination">
+      {% if messages_list.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ messages_list.previous_page_number }}">&laquo;</a></li>{% endif %}
+      {% for n in messages_list.paginator.page_range %}<li class="page-item {% if n == messages_list.number %}active{% endif %}"><a class="page-link" href="?page={{ n }}">{{ n }}</a></li>{% endfor %}
+      {% if messages_list.has_next %}<li class="page-item"><a class="page-link" href="?page={{ messages_list.next_page_number }}">&raquo;</a></li>{% endif %}
+    </ul>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Send Message Modal -->
+<div class="modal fade" id="sendModal" tabindex="-1">
+  <div class="modal-dialog modal-lg"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-send-fill text-green me-2"></i>Send Message</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form method="post" action="{% url 'send_message' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Recipient Phone *</label>
+            {{ form.recipient_phone }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Recipient Name</label>
+            {{ form.recipient_name }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Message Type</label>
+            {{ form.message_type }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Use Template</label>
+            {{ form.template }}
+          </div>
+          <div class="col-12">
+            <label class="form-label">Message Content *</label>
+            {{ form.content }}
+          </div>
+          <div class="col-12">
+            <label class="form-label">Attach Image</label>
+            {{ form.media }}
+          </div>
+          <div class="col-12">
+            <label class="form-label">Schedule At</label>
+            {{ form.scheduled_at }}
+            <div class="form-text">Leave blank to send immediately.</div>
+          </div>
+          <!-- Live Preview -->
+          <div class="col-12">
+            <label class="form-label">Message Preview</label>
+            <div class="wa-preview">
+              <div class="wa-preview-bubble">
+                <span id="messagePreview" style="white-space:pre-wrap">Your message will appear here...</span>
+                <div class="fs-11 text-muted mt-1 text-end">12:00 ✓✓</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="submit" class="btn-wc-primary"><i class="bi bi-send-fill"></i> Send Now</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Bulk Message Modal -->
+<div class="modal fade" id="bulkModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-broadcast text-green me-2"></i>Bulk Messaging</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form method="post" action="{% url 'bulk_message' %}">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="alert alert-warning">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>
+          Ensure all recipients have consented to receive WhatsApp messages. This is a simulated bulk send.
+        </div>
+        <div class="mb-3"><label class="form-label">Send To</label>
+          <select name="recipient_type" class="form-select" id="recipientType">
+            <option value="all">All Active Contacts</option>
+            <option value="category">By Category</option>
+            <option value="tag">By Tag</option>
+          </select>
+        </div>
+        <div id="categoryField" class="mb-3 d-none">
+          <label class="form-label">Category</label>
+          <select name="category" class="form-select">
+            <option value="">-- Select --</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div id="tagField" class="mb-3 d-none">
+          <label class="form-label">Tag</label>
+          <input type="text" name="tag" class="form-control" placeholder="e.g. vip">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Message</label>
+          <textarea name="content" class="form-control" rows="4" placeholder="Use {{name}} for personalization"></textarea>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="consent_confirmed" id="consentCheck" required>
+          <label class="form-check-label fs-13" for="consentCheck">I confirm recipients have consented to receive messages.</label>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="submit" class="btn-wc-primary"><i class="bi bi-broadcast"></i> Send Bulk</button></div>
+    </form>
+  </div></div>
+</div>
+<!-- WhatsApp Template Modal -->
+<div class="modal fade" id="whatsappTemplateModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header" style="background:#075E54">
+      <h5 class="modal-title text-white"><i class="bi bi-whatsapp me-2"></i>Send Real WhatsApp Message</h5>
+      <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+    </div>
+    <form method="post" action="{% url 'send_whatsapp_template' %}">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="alert" style="background:rgba(37,211,102,.1);border:1px solid rgba(37,211,102,.3);color:var(--text-primary)">
+          <i class="bi bi-info-circle-fill text-green me-2"></i>
+          Sends a <strong>real WhatsApp message</strong> using your Meta API credentials.
+          Uses the <strong>hello_world</strong> approved template.
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Recipient Phone *</label>
+          <input type="text" name="phone" class="form-control"
+                 placeholder="+917395848779" required value="+917395848779">
+          <div class="form-text">Include country code — e.g. +91XXXXXXXXXX for India</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Template</label>
+          <select name="template_name" class="form-select">
+            <option value="hello_world">hello_world (approved)</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Language</label>
+          <select name="language" class="form-select">
+            <option value="en_US">English (en_US)</option>
+            <option value="en">English (en)</option>
+          </select>
+        </div>
+        <div style="background:#e5ddd5;border-radius:10px;padding:14px">
+          <div class="fs-11 text-muted mb-2">MESSAGE PREVIEW</div>
+          <div style="background:#fff;border-radius:8px 8px 8px 0;padding:10px 14px;max-width:90%;font-size:13px;color:#1a1a1a;box-shadow:0 1px 3px rgba(0,0,0,.1)">
+            Hello World 👋<br><br>
+            Welcome and congratulations!! This message demonstrates your ability to send a WhatsApp message notification from the WhatsApp Business Platform's Cloud API.
+            <div style="font-size:10px;color:rgba(0,0,0,.4);text-align:right;margin-top:4px">now ✓✓</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="submit" class="btn-wc-primary" style="background:#075E54">
+          <i class="bi bi-whatsapp"></i> Send to WhatsApp Now
+        </button>
+      </div>
+    </form>
+  </div></div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById('recipientType')?.addEventListener('change', function() {
+  document.getElementById('categoryField').classList.toggle('d-none', this.value !== 'category');
+  document.getElementById('tagField').classList.toggle('d-none', this.value !== 'tag');
+});
+</script>
+{% endblock %}

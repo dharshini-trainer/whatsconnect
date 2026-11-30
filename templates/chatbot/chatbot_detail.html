@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-header-title"><i class="bi bi-robot text-green me-2"></i>{{ bot.name }}</h1>
+    <p class="page-header-sub">{{ rules.count }} rules configured</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'chatbot_simulator' bot.id %}" class="btn-wc-outline"><i class="bi bi-chat-dots"></i> Simulate</a>
+    <a href="{% url 'chatbot_edit' bot.id %}" class="btn-wc-outline"><i class="bi bi-pencil-fill"></i> Edit Bot</a>
+    <form method="post" action="{% url 'chatbot_delete' bot.id %}" class="d-inline">
+      {% csrf_token %}<button class="btn-icon danger" data-confirm="Delete chatbot '{{ bot.name }}'?"><i class="bi bi-trash3-fill"></i></button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Rules Table -->
+  <div class="col-lg-8">
+    <div class="wc-card">
+      <div class="card-header">
+        <span class="card-title"><i class="bi bi-list-check text-green me-2"></i>Response Rules</span>
+        <button class="btn-wc-primary fs-12" data-bs-toggle="modal" data-bs-target="#addRuleModal"><i class="bi bi-plus-lg"></i> Add Rule</button>
+      </div>
+      <div class="card-body p-0">
+        <table class="wc-table">
+          <thead><tr><th>Keyword</th><th>Response</th><th>Quick Replies</th><th>Priority</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for rule in rules %}
+            <tr>
+              <td><span class="badge-pill">{{ rule.keyword }}</span></td>
+              <td style="max-width:220px"><div class="fs-12 text-truncate" style="max-width:200px" title="{{ rule.response }}">{{ rule.response|truncatechars:60 }}</div></td>
+              <td class="fs-12 text-muted">{{ rule.quick_replies|default:"—" }}</td>
+              <td><span class="fw-600">{{ rule.priority }}</span></td>
+              <td>
+                {% if rule.is_active %}<span class="status-badge status-verified me-1">On</span>{% else %}<span class="status-badge status-expired me-1">Off</span>{% endif %}
+                <form method="post" action="{% url 'rule_delete' rule.id %}" class="d-inline">
+                  {% csrf_token %}<button class="btn-icon danger" data-confirm="Delete rule '{{ rule.keyword }}'?"><i class="bi bi-trash3-fill"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted">No rules yet. Add a rule to start automating responses.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bot Info -->
+  <div class="col-lg-4">
+    <div class="wc-card mb-4">
+      <div class="card-header"><span class="card-title">Bot Settings</span></div>
+      <div class="card-body">
+        <div class="mb-3">
+          <div class="fs-11 text-muted mb-1">STATUS</div>
+          {% if bot.is_active %}<span class="status-badge status-verified pulse-green">Active</span>{% else %}<span class="status-badge status-expired">Inactive</span>{% endif %}
+        </div>
+        <div class="mb-3">
+          <div class="fs-11 text-muted mb-1">WELCOME MESSAGE</div>
+          <div class="fs-13">{{ bot.welcome_message }}</div>
+        </div>
+        <div class="mb-3">
+          <div class="fs-11 text-muted mb-1">FALLBACK MESSAGE</div>
+          <div class="fs-13">{{ bot.fallback_message }}</div>
+        </div>
+        <div class="fs-11 text-muted">Created {{ bot.created_at|date:"M d, Y" }}</div>
+      </div>
+    </div>
+    <div class="wc-card">
+      <div class="card-header"><span class="card-title"><i class="bi bi-lightbulb text-green me-2"></i>How Rules Work</span></div>
+      <div class="card-body fs-12 text-muted">
+        <p>Rules are matched against incoming messages by scanning for the <strong>keyword</strong> (case-insensitive) in the user's text.</p>
+        <p class="mb-0">Higher <strong>priority</strong> rules are checked first. Set a high priority (e.g. 10) for exact greetings and lower (e.g. 1) for catch-all phrases.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Rule Modal -->
+<div class="modal fade" id="addRuleModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-plus-circle text-green me-2"></i>Add Rule</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form method="post" action="{% url 'rule_add' bot.id %}">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="mb-3"><label class="form-label">Keyword / Trigger *</label>{{ rule_form.keyword }}<div class="form-text">e.g. hi, pricing, support</div></div>
+        <div class="mb-3"><label class="form-label">Bot Response *</label>{{ rule_form.response }}</div>
+        <div class="mb-3"><label class="form-label">Quick Replies</label>{{ rule_form.quick_replies }}<div class="form-text">Comma-separated options shown below the response.</div></div>
+        <div class="row g-3">
+          <div class="col-6"><label class="form-label">Priority</label>{{ rule_form.priority }}</div>
+          <div class="col-6 d-flex align-items-end">
+            <div class="form-check">{{ rule_form.is_active }}<label class="form-check-label ms-2 fs-13">Active</label></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn-wc-primary"><i class="bi bi-check-lg"></i> Add Rule</button></div>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

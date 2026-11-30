@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ request.user.profile.theme|default:'dark' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ page_title|default:"Dashboard" }} – WhatsConnect{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/main.css">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{% if request.user.is_authenticated %}
+<!-- ===== SIDEBAR ===== -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <i class="bi bi-whatsapp"></i>
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">WhatsConnect</span>
+      <span class="brand-sub">Smart Integration</span>
+    </div>
+  </div>
+
+  <div class="sidebar-user">
+    <img src="{{ request.user.profile.avatar_url }}" alt="Avatar" class="user-avatar">
+    <div class="user-info">
+      <span class="user-name">{{ request.user.get_full_name|default:request.user.username }}</span>
+      <span class="user-role">Administrator</span>
+    </div>
+  </div>
+
+  <div class="sidebar-menu">
+    <div class="menu-label">Main</div>
+    <a href="{% url 'dashboard' %}" class="menu-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+      <i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span>
+    </a>
+
+    <div class="menu-label">Communication</div>
+    <a href="{% url 'contact_list' %}" class="menu-item {% if 'contact' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="bi bi-people-fill"></i><span>Contacts</span>
+      <span class="badge-pill">{{ total_contacts|default:'' }}</span>
+    </a>
+    <a href="{% url 'message_list' %}" class="menu-item {% if 'message' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="bi bi-chat-dots-fill"></i><span>Messages</span>
+    </a>
+    <a href="{% url 'template_list' %}" class="menu-item {% if 'template' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="bi bi-file-earmark-text-fill"></i><span>Templates</span>
+    </a>
+
+    <div class="menu-label">Automation</div>
+    <a href="{% url 'chatbot_list' %}" class="menu-item {% if 'chatbot' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="bi bi-robot"></i><span>Chatbots</span>
+    </a>
+    <a href="{% url 'otp_list' %}" class="menu-item {% if 'otp' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="bi bi-shield-lock-fill"></i><span>OTP Manager</span>
+    </a>
+    <a href="{% url 'notification_list' %}" class="menu-item {% if 'notification' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="bi bi-bell-fill"></i><span>Notifications</span>
+      {% if unread_notifications %}<span class="badge-pill urgent">{{ unread_notifications }}</span>{% endif %}
+    </a>
+
+    <div class="menu-label">Insights</div>
+    <a href="{% url 'analytics' %}" class="menu-item {% if 'analytics' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="bi bi-bar-chart-fill"></i><span>Analytics</span>
+    </a>
+    <a href="{% url 'api_config' %}" class="menu-item {% if 'api_config' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="bi bi-plug-fill"></i><span>API Integration</span>
+    </a>
+    <a href="{% url 'recipient_list' %}" class="menu-item {% if 'recipient' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="bi bi-phone-fill"></i><span>WA Recipients</span>
+    </a>
+
+    <div class="menu-label">Account</div>
+    <a href="{% url 'profile' %}" class="menu-item {% if 'profile' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="bi bi-person-fill"></i><span>Profile</span>
+    </a>
+    <a href="{% url 'logout' %}" class="menu-item text-danger-light">
+      <i class="bi bi-box-arrow-left"></i><span>Logout</span>
+    </a>
+  </div>
+
+  <div class="sidebar-footer">
+    <span class="demo-badge"><i class="bi bi-info-circle"></i> Demo Mode</span>
+  </div>
+</nav>
+
+<!-- ===== MAIN CONTENT ===== -->
+<div class="main-wrapper" id="mainWrapper">
+
+  <!-- Top Navbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="sidebar-toggle" id="sidebarToggle">
+        <i class="bi bi-list"></i>
+      </button>
+      <nav aria-label="breadcrumb" class="d-none d-md-block">
+        <ol class="breadcrumb mb-0">
+          <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Home</a></li>
+          {% block breadcrumb %}
+          <li class="breadcrumb-item active">{{ page_title|default:"Dashboard" }}</li>
+          {% endblock %}
+        </ol>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <!-- Theme toggle -->
+      <form method="post" action="{% url 'toggle_theme' %}" class="d-inline">
+        {% csrf_token %}
+        <button type="submit" class="topbar-btn" title="Toggle theme">
+          {% if request.user.profile.theme == 'dark' %}
+            <i class="bi bi-sun-fill"></i>
+          {% else %}
+            <i class="bi bi-moon-fill"></i>
+          {% endif %}
+        </button>
+      </form>
+      <!-- Notifications bell -->
+      <a href="{% url 'notification_list' %}" class="topbar-btn position-relative">
+        <i class="bi bi-bell-fill"></i>
+        {% if unread_notifications %}
+        <span class="notif-dot">{{ unread_notifications }}</span>
+        {% endif %}
+      </a>
+      <!-- User dropdown -->
+      <div class="dropdown">
+        <button class="topbar-user" data-bs-toggle="dropdown">
+          <img src="{{ request.user.profile.avatar_url }}" alt="Avatar">
+          <span class="d-none d-md-inline">{{ request.user.first_name|default:request.user.username }}</span>
+          <i class="bi bi-chevron-down"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-person me-2"></i>Profile</a></li>
+          <li><a class="dropdown-item" href="{% url 'api_config' %}"><i class="bi bi-plug me-2"></i>API Settings</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item text-danger" href="{% url 'logout' %}"><i class="bi bi-box-arrow-left me-2"></i>Logout</a></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <!-- Flash messages -->
+  {% if messages %}
+  <div class="messages-container">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+      <i class="bi {% if message.tags == 'success' %}bi-check-circle-fill{% elif message.tags == 'error' or message.tags == 'danger' %}bi-x-circle-fill{% elif message.tags == 'warning' %}bi-exclamation-triangle-fill{% else %}bi-info-circle-fill{% endif %} me-2"></i>
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Page Content -->
+  <main class="page-content">
+    {% block content %}{% endblock %}
+  </main>
+
+</div><!-- /main-wrapper -->
+
+{% else %}
+  {% block auth_content %}{% endblock %}
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="/static/js/main.js"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

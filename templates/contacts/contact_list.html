@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-header-title"><i class="bi bi-people-fill text-green me-2"></i>Contacts</h1>
+    <p class="page-header-sub">{{ total_count }} total · {{ active_count }} active</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <button class="btn-wc-outline" data-bs-toggle="modal" data-bs-target="#importModal"><i class="bi bi-upload"></i> Import CSV</button>
+    <a href="{% url 'contact_export' %}" class="btn-wc-outline"><i class="bi bi-download"></i> Export</a>
+    <button class="btn-wc-primary" data-bs-toggle="modal" data-bs-target="#addContactModal"><i class="bi bi-person-plus-fill"></i> Add Contact</button>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="wc-card mb-4">
+  <div class="card-body py-3">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <div class="search-bar">
+          <i class="bi bi-search"></i>
+          <input type="text" name="q" class="form-control" placeholder="Search name, phone, email…" value="{{ search }}">
+        </div>
+      </div>
+      <div class="col-md-3">
+        <select name="category" class="form-select">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+          <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:"i" %}selected{% endif %}>{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select name="tag" class="form-select">
+          <option value="">All Tags</option>
+          {% for t in all_tags %}
+          <option value="{{ t }}" {% if selected_tag == t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn-wc-primary flex-fill"><i class="bi bi-funnel-fill"></i> Filter</button>
+        <a href="{% url 'contact_list' %}" class="btn-icon"><i class="bi bi-x-lg"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Table -->
+<div class="wc-card">
+  <div class="card-body p-0">
+    <table class="wc-table">
+      <thead>
+        <tr>
+          <th>Name</th><th>Phone</th><th>Email</th><th>Category</th><th>Tags</th><th>Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for contact in contacts %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div style="width:34px;height:34px;border-radius:50%;background:var(--wc-green);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0">
+                {{ contact.name.0|upper }}
+              </div>
+              <div>
+                <div class="fw-600">{{ contact.name }}</div>
+                <div class="fs-11 text-muted">Added {{ contact.created_at|date:"M d" }}</div>
+              </div>
+            </div>
+          </td>
+          <td class="fs-13">{{ contact.phone }}</td>
+          <td class="fs-13 text-muted">{{ contact.email|default:"—" }}</td>
+          <td>
+            {% if contact.category %}
+            <span style="background:{{ contact.category.color }}22;color:{{ contact.category.color }};padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600">{{ contact.category.name }}</span>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% for tag in contact.tag_list %}
+            <span class="badge-pill me-1">{{ tag }}</span>
+            {% empty %}—{% endfor %}
+          </td>
+          <td>
+            {% if contact.is_active %}
+            <span class="status-badge status-verified">Active</span>
+            {% else %}
+            <span class="status-badge status-expired">Inactive</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="d-flex gap-1">
+              <button class="btn-icon" data-contact-edit="{{ contact.id }}" data-bs-toggle="modal" data-bs-target="#editContactModal" title="Edit"><i class="bi bi-pencil-fill"></i></button>
+              <a href="{% url 'send_message' %}?phone={{ contact.phone }}&name={{ contact.name }}" class="btn-icon" title="Send Message"><i class="bi bi-chat-dots-fill"></i></a>
+              <form method="post" action="{% url 'contact_delete' contact.id %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn-icon danger" data-confirm="Delete contact {{ contact.name }}?" title="Delete"><i class="bi bi-trash3-fill"></i></button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center py-5 text-muted">
+          <i class="bi bi-people display-6 d-block mb-2 opacity-25"></i>
+          No contacts found. <a href="#" data-bs-toggle="modal" data-bs-target="#addContactModal">Add your first contact</a>.
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if contacts.has_other_pages %}
+  <div class="card-body border-top d-flex justify-content-between align-items-center">
+    <span class="fs-12 text-muted">Page {{ contacts.number }} of {{ contacts.paginator.num_pages }}</span>
+    <ul class="pagination">
+      {% if contacts.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ contacts.previous_page_number }}&q={{ search }}">&laquo;</a></li>{% endif %}
+      {% for n in contacts.paginator.page_range %}
+      <li class="page-item {% if n == contacts.number %}active{% endif %}"><a class="page-link" href="?page={{ n }}&q={{ search }}">{{ n }}</a></li>
+      {% endfor %}
+      {% if contacts.has_next %}<li class="page-item"><a class="page-link" href="?page={{ contacts.next_page_number }}&q={{ search }}">&raquo;</a></li>{% endif %}
+    </ul>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Add Contact Modal -->
+<div class="modal fade" id="addContactModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title"><i class="bi bi-person-plus-fill text-green me-2"></i>Add Contact</h5>
+      <button class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <form method="post" action="{% url 'contact_add' %}">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-6"><label class="form-label">Name *</label>{{ form.name }}</div>
+          <div class="col-6"><label class="form-label">Phone *</label>{{ form.phone }}</div>
+          <div class="col-6"><label class="form-label">Email</label>{{ form.email }}</div>
+          <div class="col-6"><label class="form-label">Category</label>{{ form.category }}</div>
+          <div class="col-12"><label class="form-label">Tags</label>{{ form.tags }}<div class="form-text">Comma-separated: vip, customer, lead</div></div>
+          <div class="col-12"><label class="form-label">Notes</label>{{ form.notes }}</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-wc-primary"><i class="bi bi-check-lg"></i> Add Contact</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Edit Contact Modal -->
+<div class="modal fade" id="editContactModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title"><i class="bi bi-pencil-fill text-green me-2"></i>Edit Contact</h5>
+      <button class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <form method="post" id="editContactForm" action="">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-6"><label class="form-label">Name *</label><input type="text" name="name" class="form-control" required></div>
+          <div class="col-6"><label class="form-label">Phone *</label><input type="text" name="phone" class="form-control" required></div>
+          <div class="col-6"><label class="form-label">Email</label><input type="email" name="email" class="form-control"></div>
+          <div class="col-6"><label class="form-label">Category</label>
+            <select name="category" class="form-select">
+              <option value="">-- No Category --</option>
+              {% for cat in categories %}<option value="{{ cat.id }}">{{ cat.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-12"><label class="form-label">Tags</label><input type="text" name="tags" class="form-control"></div>
+          <div class="col-12"><label class="form-label">Notes</label><textarea name="notes" class="form-control" rows="2"></textarea></div>
+          <div class="col-12">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="is_active" id="editIsActive" checked>
+              <label class="form-check-label fs-13" for="editIsActive">Active</label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-wc-primary"><i class="bi bi-check-lg"></i> Save Changes</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Import Modal -->
+<div class="modal fade" id="importModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title"><i class="bi bi-upload text-green me-2"></i>Import Contacts CSV</h5>
+      <button class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <form method="post" action="{% url 'contact_import' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">CSV File</label>
+          {{ import_form.csv_file }}
+          <div class="form-text">Required columns: <code>name</code>, <code>phone</code>. Optional: <code>email</code>, <code>tags</code></div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Assign Category</label>
+          {{ import_form.category }}
+        </div>
+        <div class="code-block">name,phone,email,tags
+John Doe,+1234567890,john@example.com,"vip,customer"
+Jane Smith,+0987654321,jane@example.com,lead</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-wc-primary"><i class="bi bi-upload"></i> Import</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Add Category (floating bottom right) -->
+<button class="btn-icon" style="position:fixed;bottom:24px;right:24px;width:44px;height:44px;border-radius:50%;background:var(--wc-green);border:none;color:#fff;font-size:20px;box-shadow:0 4px 16px rgba(37,211,102,.4)" data-bs-toggle="modal" data-bs-target="#addCategoryModal" title="Add Category">
+  <i class="bi bi-tags-fill"></i>
+</button>
+
+<div class="modal fade" id="addCategoryModal" tabindex="-1">
+  <div class="modal-dialog modal-sm"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Add Category</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form method="post" action="{% url 'category_add' %}">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="mb-3"><label class="form-label">Name</label>{{ cat_form.name }}</div>
+        <div class="mb-3"><label class="form-label">Color</label>{{ cat_form.color }}</div>
+      </div>
+      <div class="modal-footer"><button class="btn-wc-primary">Add</button></div>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

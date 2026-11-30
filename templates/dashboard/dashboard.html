@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- Page Header -->
+<div class="page-header">
+  <div>
+    <h1 class="page-header-title">Dashboard</h1>
+    <p class="page-header-sub">Welcome back, {{ request.user.first_name|default:request.user.username }}! Here's what's happening.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'send_message' %}" class="btn-wc-primary"><i class="bi bi-send-fill"></i> Send Message</a>
+    <a href="{% url 'contact_add' %}" class="btn-wc-outline"><i class="bi bi-person-plus"></i> Add Contact</a>
+  </div>
+</div>
+
+<!-- Stat Cards Row 1 -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="--accent:#25D366">
+      <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+      <div class="stat-info">
+        <div class="stat-value">{{ total_contacts }}</div>
+        <div class="stat-label">Total Contacts</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="--accent:#60a5fa">
+      <div class="stat-icon blue"><i class="bi bi-chat-dots-fill"></i></div>
+      <div class="stat-info">
+        <div class="stat-value">{{ total_messages }}</div>
+        <div class="stat-label">Total Messages</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="--accent:#fbbf24">
+      <div class="stat-icon orange"><i class="bi bi-send-check-fill"></i></div>
+      <div class="stat-info">
+        <div class="stat-value">{{ sent_messages }}</div>
+        <div class="stat-label">Sent Messages</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="--accent:#2dd4bf">
+      <div class="stat-icon teal"><i class="bi bi-check2-all"></i></div>
+      <div class="stat-info">
+        <div class="stat-value">{{ delivered_messages }}</div>
+        <div class="stat-label">Delivered</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Stat Cards Row 2 -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="--accent:#f87171">
+      <div class="stat-icon red"><i class="bi bi-x-circle-fill"></i></div>
+      <div class="stat-info">
+        <div class="stat-value">{{ failed_messages }}</div>
+        <div class="stat-label">Failed Messages</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="--accent:#a78bfa">
+      <div class="stat-icon purple"><i class="bi bi-robot"></i></div>
+      <div class="stat-info">
+        <div class="stat-value">{{ active_chatbots }}</div>
+        <div class="stat-label">Active Chatbots</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="--accent:#fbbf24">
+      <div class="stat-icon orange"><i class="bi bi-shield-lock-fill"></i></div>
+      <div class="stat-info">
+        <div class="stat-value">{{ pending_otps }}</div>
+        <div class="stat-label">Pending OTPs</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="--accent:#f87171">
+      <div class="stat-icon red"><i class="bi bi-bell-fill"></i></div>
+      <div class="stat-info">
+        <div class="stat-value">{{ unread_notifications }}</div>
+        <div class="stat-label">Unread Alerts</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+  <!-- Weekly Messaging Chart -->
+  <div class="col-lg-8">
+    <div class="wc-card h-100">
+      <div class="card-header">
+        <span class="card-title"><i class="bi bi-bar-chart-line-fill text-green me-2"></i>Weekly Message Activity</span>
+        <span class="fs-11 text-muted">Last 7 days</span>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height:240px">
+          <canvas id="weeklyChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Donut -->
+  <div class="col-lg-4">
+    <div class="wc-card h-100">
+      <div class="card-header">
+        <span class="card-title"><i class="bi bi-pie-chart-fill text-green me-2"></i>Message Status</span>
+      </div>
+      <div class="card-body d-flex align-items-center justify-content-center">
+        <div class="chart-container" style="height:220px; width:220px">
+          <canvas id="statusChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Monthly Trend + Contact Growth -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="wc-card h-100">
+      <div class="card-header">
+        <span class="card-title"><i class="bi bi-graph-up text-green me-2"></i>Monthly Message Trend</span>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height:200px">
+          <canvas id="monthlyChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="wc-card h-100">
+      <div class="card-header">
+        <span class="card-title"><i class="bi bi-people text-green me-2"></i>Contact Growth (7 days)</span>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height:200px">
+          <canvas id="contactChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Activity + Recent Messages -->
+<div class="row g-4">
+  <!-- Activity Timeline -->
+  <div class="col-lg-5">
+    <div class="wc-card">
+      <div class="card-header">
+        <span class="card-title"><i class="bi bi-clock-history text-green me-2"></i>Recent Activity</span>
+        <a href="{% url 'analytics' %}" class="fs-12 text-green">View all</a>
+      </div>
+      <div class="card-body" style="max-height:400px;overflow-y:auto">
+        {% if activities %}
+        <ul class="timeline">
+          {% for act in activities %}
+          <li class="timeline-item">
+            <div class="timeline-dot">
+              {% if act.action == 'message_sent' %}<i class="bi bi-send-fill"></i>
+              {% elif act.action == 'message_failed' %}<i class="bi bi-x-circle" style="color:#ef4444"></i>
+              {% elif act.action == 'contact_added' %}<i class="bi bi-person-plus"></i>
+              {% elif act.action == 'otp_sent' %}<i class="bi bi-shield-lock"></i>
+              {% elif act.action == 'otp_verified' %}<i class="bi bi-shield-check" style="color:#25D366"></i>
+              {% elif act.action == 'chatbot_reply' %}<i class="bi bi-robot"></i>
+              {% else %}<i class="bi bi-info-circle"></i>{% endif %}
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-title">{{ act.description }}</div>
+              <div class="timeline-time">{{ act.created_at|timesince }} ago</div>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted text-center py-4 fs-13">No recent activity. Start by sending a message!</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Messages -->
+  <div class="col-lg-7">
+    <div class="wc-card">
+      <div class="card-header">
+        <span class="card-title"><i class="bi bi-chat-dots-fill text-green me-2"></i>Recent Messages</span>
+        <a href="{% url 'message_list' %}" class="fs-12 text-green">View all</a>
+      </div>
+      <div class="card-body p-0">
+        <table class="wc-table">
+          <thead>
+            <tr>
+              <th>Recipient</th>
+              <th>Content</th>
+              <th>Status</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for msg in recent_messages %}
+            <tr>
+              <td>
+                <div class="fw-600">{{ msg.recipient_name|default:msg.recipient_phone }}</div>
+                <div class="fs-11 text-muted">{{ msg.recipient_phone }}</div>
+              </td>
+              <td style="max-width:200px">
+                <div class="text-truncate fs-12" style="max-width:180px" title="{{ msg.content }}">{{ msg.content }}</div>
+              </td>
+              <td><span class="status-badge status-{{ msg.status }}">{{ msg.get_status_display }}</span></td>
+              <td class="fs-11 text-muted">{{ msg.created_at|timesince }} ago</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center py-4 text-muted">No messages yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const GREEN = '#25D366', TEAL = '#128C7E', RED = '#f87171', BLUE = '#60a5fa', ORANGE = '#fbbf24', PURPLE = '#a78bfa';
+const gridColor = 'rgba(255,255,255,0.05)';
+
+// Weekly Chart
+new Chart(document.getElementById('weeklyChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ weekly_labels|safe }},
+    datasets: [
+      { label: 'Sent', data: {{ weekly_sent|safe }}, backgroundColor: GREEN + 'cc', borderRadius: 6, borderSkipped: false },
+      { label: 'Failed', data: {{ weekly_failed|safe }}, backgroundColor: RED + 'cc', borderRadius: 6, borderSkipped: false },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'top' } },
+    scales: {
+      x: { grid: { color: gridColor } },
+      y: { grid: { color: gridColor }, beginAtZero: true, ticks: { stepSize: 1 } }
+    }
+  }
+});
+
+// Status Donut
+const statusLabels = {{ status_labels|safe }};
+const statusCounts = {{ status_counts|safe }};
+const donutColors = [GREEN, BLUE, PURPLE, RED, ORANGE, TEAL, '#9ca3af'];
+new Chart(document.getElementById('statusChart'), {
+  type: 'doughnut',
+  data: {
+    labels: statusLabels,
+    datasets: [{ data: statusCounts, backgroundColor: donutColors.slice(0, statusLabels.length), borderWidth: 0, hoverOffset: 8 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '70%',
+    plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+  }
+});
+
+// Monthly Chart
+new Chart(document.getElementById('monthlyChart'), {
+  type: 'line',
+  data: {
+    labels: {{ monthly_labels|safe }},
+    datasets: [{
+      label: 'Messages', data: {{ monthly_counts|safe }},
+      borderColor: GREEN, backgroundColor: GREEN + '22',
+      borderWidth: 2.5, fill: true, tension: 0.4, pointRadius: 4, pointBackgroundColor: GREEN,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridColor } },
+      y: { grid: { color: gridColor }, beginAtZero: true }
+    }
+  }
+});
+
+// Contact Growth Chart
+new Chart(document.getElementById('contactChart'), {
+  type: 'line',
+  data: {
+    labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+    datasets: [{
+      label: 'New Contacts', data: {{ contact_growth|safe }},
+      borderColor: BLUE, backgroundColor: BLUE + '22',
+      borderWidth: 2.5, fill: true, tension: 0.4, pointRadius: 4, pointBackgroundColor: BLUE,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridColor } },
+      y: { grid: { color: gridColor }, beginAtZero: true, ticks: { stepSize: 1 } }
+    }
+  }
+});
+</script>
+{% endblock %}

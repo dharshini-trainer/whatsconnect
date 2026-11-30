@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-header-title"><i class="bi bi-robot text-green me-2"></i>Chatbot Manager</h1>
+    <p class="page-header-sub">{{ total_bots }} bots · {{ active_bots }} active · {{ total_rules }} rules</p>
+  </div>
+  <button class="btn-wc-primary" data-bs-toggle="modal" data-bs-target="#addBotModal"><i class="bi bi-plus-lg"></i> New Chatbot</button>
+</div>
+
+<div class="row g-4">
+  {% for bot in chatbots %}
+  <div class="col-md-6 col-xl-4">
+    <div class="wc-card">
+      <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+          <div style="width:38px;height:38px;background:rgba(37,211,102,.15);color:var(--wc-green);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0"><i class="bi bi-robot"></i></div>
+          <div>
+            <div class="fw-700">{{ bot.name }}</div>
+            <div class="fs-11 text-muted">{{ bot.rules.count }} rules</div>
+          </div>
+        </div>
+        {% if bot.is_active %}<span class="status-badge status-verified">Active</span>{% else %}<span class="status-badge status-expired">Inactive</span>{% endif %}
+      </div>
+      <div class="card-body">
+        <p class="fs-12 text-muted mb-3">{{ bot.description|default:"No description." }}</p>
+        <div class="fs-12 mb-1"><span class="text-muted">Welcome:</span> <span>{{ bot.welcome_message|truncatechars:60 }}</span></div>
+        <div class="d-flex gap-2 mt-3">
+          <a href="{% url 'chatbot_detail' bot.id %}" class="btn-wc-primary flex-fill justify-content-center fs-12"><i class="bi bi-gear-fill"></i> Manage</a>
+          <a href="{% url 'chatbot_simulator' bot.id %}" class="btn-wc-outline flex-fill justify-content-center fs-12"><i class="bi bi-chat-dots"></i> Simulate</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12 text-center py-5 text-muted">
+    <i class="bi bi-robot display-4 d-block mb-3 opacity-25"></i>
+    No chatbots yet. <a href="#" data-bs-toggle="modal" data-bs-target="#addBotModal">Create your first chatbot.</a>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Add Bot Modal -->
+<div class="modal fade" id="addBotModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-robot text-green me-2"></i>New Chatbot</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form method="post" action="{% url 'chatbot_add' %}">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="mb-3"><label class="form-label">Name *</label>{{ form.name }}</div>
+        <div class="mb-3"><label class="form-label">Description</label>{{ form.description }}</div>
+        <div class="mb-3"><label class="form-label">Welcome Message</label>{{ form.welcome_message }}</div>
+        <div class="mb-3"><label class="form-label">Fallback Message</label>{{ form.fallback_message }}</div>
+        <div class="form-check">{{ form.is_active }}<label class="form-check-label ms-2 fs-13">Active</label></div>
+      </div>
+      <div class="modal-footer"><button class="btn-wc-primary"><i class="bi bi-check-lg"></i> Create</button></div>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

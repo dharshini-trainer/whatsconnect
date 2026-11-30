@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-header-title"><i class="bi bi-chat-dots-fill text-green me-2"></i>Chatbot Simulator</h1>
+    <p class="page-header-sub">Testing: {{ bot.name }}</p>
+  </div>
+  <a href="{% url 'chatbot_detail' bot.id %}" class="btn-wc-outline"><i class="bi bi-arrow-left"></i> Back to Rules</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6 mx-auto">
+    <div class="wc-card">
+      <!-- WhatsApp-style chat window -->
+      <div class="chat-window">
+        <div class="chat-header">
+          <div style="width:38px;height:38px;background:var(--wc-green);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff">
+            <i class="bi bi-robot"></i>
+          </div>
+          <div>
+            <div class="bot-name">{{ bot.name }}</div>
+            <div class="bot-status"><span style="display:inline-block;width:7px;height:7px;background:#25D366;border-radius:50%;margin-right:4px"></span>Online</div>
+          </div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+          <!-- Welcome message bubble -->
+          <div style="display:flex;flex-direction:column;align-items:flex-start">
+            <div class="chat-bubble bot">
+              {{ bot.welcome_message }}
+              <div class="time">{{ "now"|date:"H:i" }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chat-input-area">
+          <input type="text" id="chatInput" class="chat-input form-control" placeholder="Type a message…" autocomplete="off">
+          <button id="chatSendBtn" class="chat-send-btn">
+            <i class="bi bi-send-fill"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick test suggestions -->
+    <div class="wc-card mt-3">
+      <div class="card-body">
+        <div class="fs-12 fw-600 text-muted mb-2">TRY THESE KEYWORDS</div>
+        <div class="d-flex flex-wrap gap-2">
+          {% for rule in bot.rules.all|slice:":8" %}
+          <button class="quick-reply-btn" onclick="document.getElementById('chatInput').value='{{ rule.keyword }}'; document.getElementById('chatSendBtn').click()">{{ rule.keyword }}</button>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  initChatbotSimulator({{ bot.pk }}, '{{ csrf_token }}');
+});
+</script>
+{% endblock %}
