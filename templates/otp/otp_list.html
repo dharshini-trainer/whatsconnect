@@ -51,7 +51,11 @@
     <i class="bi bi-whatsapp text-green fs-3"></i>
     <div>
       <div class="fw-700 fs-13">Real WhatsApp Mode Active</div>
-      <div class="fs-12 text-muted">OTPs are sent via real WhatsApp to verified recipient numbers. The code is also shown on screen as backup.</div>
+      <div class="fs-12 text-muted">
+        OTPs are delivered via WhatsApp to verified numbers.
+        In test mode: a WhatsApp notification arrives on your phone + the code is always shown on screen below.
+        <strong>Use the code shown in the table to verify.</strong>
+      </div>
     </div>
   </div>
 </div>
@@ -93,18 +97,18 @@
               <td><span class="badge-pill">{{ otp.get_purpose_display }}</span></td>
               <td>
                 {% if otp.status == 'pending' %}
-                  {% if otp.is_simulated %}
-                  <!-- Demo mode — show code with copy button -->
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="otp-code-display" style="font-size:15px;padding:3px 10px;letter-spacing:5px">{{ otp.otp_code }}</span>
-                    <button class="btn-icon" onclick="copyOTP('{{ otp.otp_code }}', this)" title="Copy code"><i class="bi bi-clipboard"></i></button>
-                  </div>
-                  {% else %}
-                  <!-- Real mode — code sent to phone -->
-                  <span class="status-badge status-verified fs-11">
-                    <i class="bi bi-whatsapp me-1"></i>Sent to phone
-                  </span>
-                  {% endif %}
+                <!-- Always show code for pending OTPs so user can verify -->
+                <div class="d-flex align-items-center gap-2">
+                  <span class="otp-code-display" style="font-size:15px;padding:3px 10px;letter-spacing:5px">{{ otp.otp_code }}</span>
+                  <button class="btn-icon" onclick="copyOTP('{{ otp.otp_code }}', this)" title="Copy code">
+                    <i class="bi bi-clipboard"></i>
+                  </button>
+                </div>
+                {% if not otp.is_simulated %}
+                <div class="fs-11 text-green mt-1">
+                  <i class="bi bi-whatsapp me-1"></i>Also sent to phone
+                </div>
+                {% endif %}
                 {% elif otp.status == 'verified' %}
                   <span class="text-muted fs-12"><i class="bi bi-check-circle-fill text-green me-1"></i>Verified</span>
                 {% else %}

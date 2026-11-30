@@ -30,67 +30,58 @@ def _normalize_phone(phone):
 def _send_otp_whatsapp(phone, code, purpose, expiry_minutes, user=None):
     """
     Send OTP via WhatsApp.
-    Test mode: sends hello_world template (always delivered) + shows code on screen.
-    Production mode: sends plain text with the code.
+    In test mode: sends hello_world template (guaranteed delivery) + shows code on screen.
+    In production mode: sends plain text with the actual code.
     """
     phone_id = settings.WHATSAPP_PHONE_NUMBER_ID
     token    = settings.WHATSAPP_ACCESS_TOKEN
     phone    = _normalize_phone(phone)
+    url      = f"https://graph.facebook.com/v25.0/{phone_id}/messages"
 
-    # First try plain text (works in production)
-    text_payload = {
-        "messaging_product": "whatsapp",
-        "recipient_type": "individual",
-        "to": phone,
-        "type": "text",
-        "text": {
-            "preview_url": False,
-            "body": (
-                f"🔐 *WhatsConnect OTP*\n\n"
-                f"Your verification code: *{code}*\n"
-                f"Purpose: {purpose.title()}\n"
-                f"Expires in: {expiry_minutes} minutes\n\n"
-                f"⚠️ Do NOT share this code with anyone."
-            )
-        }
-    }
+    def post(payload):
+        req = urllib.request.Request(url, data=json.dumps(payload).encode(), method='POST')
+        req.add_header('Authorization', f'Bearer {token}')
+        req.add_header('Content-Type', 'application/json')
+        try:
+            r    = urllib.request.urlopen(req, timeout=10)
+            data = json.loads(r.read().decode())
+            waid = data.get('messages', [{}])[0].get('id', '')
+            return True, waid, None
+        except urllib.error.HTTPError as e:
+            err = json.loads(e.read().decode())
+            return False, None, err.get('error', {}).get('message', 'Unknown')
+        except Exception as e:
+            return False, None, str(e)
 
-    url = f"https://graph.facebook.com/v25.0/{phone_id}/messages"
-    req = urllib.request.Request(url, data=json.dumps(text_payload).encode(), method='POST')
-    req.add_header('Authorization', f'Bearer {token}')
-    req.add_header('Content-Type', 'application/json')
-
-    try:
-        r    = urllib.request.urlopen(req, timeout=10)
-        data = json.loads(r.read().decode())
-        waid = data.get('messages', [{}])[0].get('id', '')
-        return {'success': True, 'mode': 'text', 'waid': waid}
-    except urllib.error.HTTPError:
-        pass
-    except Exception:
-        pass
-
-    # Fallback: send hello_world template (always works in test mode)
-    tmpl_payload = {
+    # Always send hello_world template first — guaranteed to deliver in test mode
+    tmpl_ok, tmpl_waid, tmpl_err = post({
         "messaging_product": "whatsapp",
         "to": phone,
         "type": "template",
         "template": {"name": "hello_world", "language": {"code": "en_US"}}
-    }
-    req2 = urllib.request.Request(url, data=json.dumps(tmpl_payload).encode(), method='POST')
-    req2.add_header('Authorization', f'Bearer {token}')
-    req2.add_header('Content-Type', 'application/json')
+    })
 
-    try:
-        r2    = urllib.request.urlopen(req2, timeout=10)
-        data2 = json.loads(r2.read().decode())
-        waid2 = data2.get('messages', [{}])[0].get('id', '')
-        return {'success': True, 'mode': 'template', 'waid': waid2}
-    except urllib.error.HTTPError as e:
-        err = json.loads(e.read().decode())
-        return {'success': False, 'error': err.get('error', {}).get('message', 'Unknown error')}
-    except Exception as e:
-        return {'success': False, 'error': str(e)}
+    if tmpl_ok:
+        # Also try plain text with actual OTP code (works in production)
+        post({
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": phone,
+            "type": "text",
+            "text": {
+                "preview_url": False,
+                "body": (
+                    f"🔐 *WhatsConnect OTP*\n\n"
+                    f"Your verification code: *{code}*\n"
+                    f"Purpose: {purpose.title()}\n"
+                    f"Expires in: {expiry_minutes} minutes\n\n"
+                    f"⚠️ Do NOT share this code with anyone."
+                )
+            }
+        })
+        return {'success': True, 'mode': 'template', 'waid': tmpl_waid}
+
+    return {'success': False, 'error': tmpl_err}
 
 
 @login_required
@@ -151,26 +142,17 @@ def otp_send_view(request):
             if _has_credentials():
                 result = _send_otp_whatsapp(phone, code, purpose, expiry, user=request.user)
                 if result['success']:
-                    mode = result.get('mode', 'text')
-                    if mode == 'text':
-                        messages.success(
-                            request,
-                            f'✅ OTP sent to {phone} via WhatsApp. '
-                            f'Code expires in {expiry} min. OTP ID: #{otp.id}'
-                        )
-                    else:
-                        # Template fallback — show code on screen too
-                        messages.warning(
-                            request,
-                            f'📱 WhatsApp notification sent to {phone} (test mode). '
-                            f'Your OTP code is: {code} — '
-                            f'expires in {expiry} min. OTP ID: #{otp.id}'
-                        )
-                else:
-                    messages.error(
+                    messages.success(
                         request,
-                        f'❌ WhatsApp delivery failed: {result.get("error")}. '
-                        f'OTP code: {code} — OTP ID: #{otp.id}'
+                        f'✅ WhatsApp notification sent to {phone}. '
+                        f'Your OTP code is: {code} — '
+                        f'expires in {expiry} min. OTP ID: #{otp.id}'
+                    )
+                else:
+                    messages.warning(
+                        request,
+                        f'⚠️ WhatsApp delivery failed ({result.get("error","")}). '
+                        f'OTP code: {code} — expires in {expiry} min. OTP ID: #{otp.id}'
                     )
             else:
                 # Demo mode — always show code
