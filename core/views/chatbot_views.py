@@ -3,7 +3,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
+from django.middleware.csrf import get_token
 from django.views.decorators.http import require_http_methods
 from core.models import Chatbot, ChatbotRule, ChatSession, ChatMessage, ActivityLog
 from core.forms import ChatbotForm, ChatbotRuleForm
@@ -112,6 +113,7 @@ def rule_delete_view(request, pk):
 # ---------------------------------------------------------------------------
 
 @login_required
+@ensure_csrf_cookie
 def chatbot_simulator_view(request, pk):
     bot = get_object_or_404(Chatbot, pk=pk, user=request.user)
     return render(request, 'chatbot/chatbot_simulator.html', {

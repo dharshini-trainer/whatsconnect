@@ -133,28 +133,48 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ===== Chatbot Simulator =====
+function getCookie(name) {
+  let cookieValue = null;
+  if (document.cookie && document.cookie !== '') {
+    document.cookie.split(';').forEach(cookie => {
+      cookie = cookie.trim();
+      if (cookie.startsWith(name + '=')) {
+        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+      }
+    });
+  }
+  return cookieValue;
+}
+
 function initChatbotSimulator(botPk, csrfToken) {
   let sessionId = null;
   const messagesEl = document.getElementById('chatMessages');
   const inputEl    = document.getElementById('chatInput');
   const sendBtn    = document.getElementById('chatSendBtn');
 
+  // Always use cookie-based CSRF (most reliable for AJAX)
+  const getCSRF = () => getCookie('csrftoken') || csrfToken;
+
   function appendMessage(content, sender, quickReplies = []) {
-    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const now  = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const wrap = document.createElement('div');
-    wrap.style.display = 'flex';
-    wrap.style.flexDirection = 'column';
-    wrap.style.alignItems = sender === 'user' ? 'flex-end' : 'flex-start';
+    wrap.style.cssText = `display:flex;flex-direction:column;align-items:${sender === 'user' ? 'flex-end' : 'flex-start'};margin-bottom:4px`;
+
+    // Sanitize content — replace newlines with <br>
+    const safeContent = content
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/\n/g, '<br>');
 
     let html = `<div class="chat-bubble ${sender}">
-      ${content.replace(/\n/g, '<br>')}
+      ${safeContent}
       <div class="time">${now}</div>
     </div>`;
 
-    if (quickReplies.length) {
+    if (quickReplies && quickReplies.length) {
       html += '<div class="quick-replies">';
       quickReplies.forEach(r => {
-        html += `<button class="quick-reply-btn" onclick="sendQuickReply('${r.replace(/'/g, "\\'")}')">${r}</button>`;
+        const safeR = r.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        html += `<button class="quick-reply-btn" onclick="sendQuickReply('${safeR}')">${r}</button>`;
       });
       html += '</div>';
     }
@@ -164,39 +184,82 @@ function initChatbotSimulator(botPk, csrfToken) {
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
-  async function sendMessage(text) {
-    if (!text.trim()) return;
-    appendMessage(text, 'user');
-    inputEl.value = '';
-
-    // Typing indicator
-    const typing = document.createElement('div');
-    typing.className = 'chat-bubble bot';
-    typing.id = 'typingIndicator';
-    typing.innerHTML = '<span class="typing-dots"><span>.</span><span>.</span><span>.</span></span>';
-    messagesEl.appendChild(typing);
+  function showTyping() {
+    removeTyping();
+    const wrap = document.createElement('div');
+    wrap.id = 'typingWrap';
+    wrap.style.cssText = 'display:flex;flex-direction:column;align-items:flex-start;margin-bottom:4px';
+    wrap.innerHTML = `<div class="chat-bubble bot" id="typingIndicator" style="padding:10px 14px">
+      <span style="display:inline-flex;gap:4px;align-items:center">
+        <span style="width:7px;height:7px;border-radius:50%;background:var(--text-muted);animation:blink 1s infinite 0s"></span>
+        <span style="width:7px;height:7px;border-radius:50%;background:var(--text-muted);animation:blink 1s infinite .2s"></span>
+        <span style="width:7px;height:7px;border-radius:50%;background:var(--text-muted);animation:blink 1s infinite .4s"></span>
+      </span>
+    </div>`;
+    messagesEl.appendChild(wrap);
     messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function removeTyping() {
+    const el = document.getElementById('typingWrap');
+    if (el) el.remove();
+  }
+
+  async function sendMessage(text) {
+    text = text.trim();
+    if (!text) return;
+    if (inputEl) inputEl.value = '';
+
+    appendMessage(text, 'user');
+    showTyping();
 
     try {
       const res = await fetch(`/chatbot/${botPk}/chat/`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCSRF(),
+          'X-Requested-With': 'XMLHttpRequest',
+        },
         body: JSON.stringify({ message: text, session_id: sessionId }),
+        credentials: 'same-origin',
       });
+
+      removeTyping();
+
+      if (!res.ok) {
+        const errText = await res.text();
+        console.error('Chat API error:', res.status, errText);
+        appendMessage(`⚠️ Error ${res.status}: Could not reach the bot. Please refresh and try again.`, 'bot');
+        return;
+      }
+
       const data = await res.json();
-      document.getElementById('typingIndicator')?.remove();
-      sessionId = data.session_id;
-      appendMessage(data.response, 'bot', data.quick_replies || []);
+      sessionId  = data.session_id;
+      appendMessage(data.response || bot.fallback_message, 'bot', data.quick_replies || []);
+
     } catch (err) {
-      document.getElementById('typingIndicator')?.remove();
-      appendMessage('Error connecting to bot. Please try again.', 'bot');
+      removeTyping();
+      console.error('Chat fetch error:', err);
+      appendMessage('⚠️ Network error. Please check your connection and try again.', 'bot');
     }
   }
 
-  if (sendBtn) sendBtn.addEventListener('click', () => sendMessage(inputEl.value));
+  // Add blink animation
+  if (!document.getElementById('blinkStyle')) {
+    const style = document.createElement('style');
+    style.id = 'blinkStyle';
+    style.textContent = '@keyframes blink { 0%,100%{opacity:.3} 50%{opacity:1} }';
+    document.head.appendChild(style);
+  }
+
+  if (sendBtn) sendBtn.addEventListener('click', () => sendMessage(inputEl ? inputEl.value : ''));
   if (inputEl) {
     inputEl.addEventListener('keydown', e => {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(inputEl.value); }
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage(inputEl.value);
+      }
     });
   }
 
